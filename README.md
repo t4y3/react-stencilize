@@ -1,14 +1,15 @@
 # react-stencilize
 
-A tiny React helper that generates skeleton placeholders from your real components — without branching your render logic. It wraps a component with safe placeholder props and sanitizes its output to keep only outline‑friendly markup for use in Suspense fallbacks and loading states.
+Zero-branch runtime React skeleton generator. Wrap any real component with `withStencil(Component)` or render `<Stencil as={Component} />` to automatically produce structurally accurate, sanitized, accessible skeleton placeholders — without duplicating markup or adding loading branches inside your Views.
 
-## Features
+## Features (v2)
 
-- Zero‑branch skeletons via `withStencil(Component)`
-- Safe deep Proxy props that never throw on access or calls
-- Works with function components, `memo`, and `forwardRef` shapes
-- Sanitizes output to suppress text/content and keep simple host markup
-- TypeScript ready with proper generics and `displayName`
+- **Zero-branch skeletons** — reuse your real View components as Suspense fallbacks via `withStencil(View)` or `<Stencil as={View} />`
+- **Merge-aware Safe Proxy & Partial Props** — pass layout/variant props (`<ProfileSkeleton variant="compact" />`) or `defaults` while omitted fields resolve to memoized, non-throwing Safe Proxies
+- **List expansion with `repeat()`** — virtual `.map()` / `.flatMap()` expands automatically (`repeat` option, default `1`), or pass `repeat(n, itemOverrides?)` for exact array counts and per-item variants
+- **Isolated fiber rendering (Hooks + Context + Nested Components)** — every stenciled component renders in its own React fiber, so `useState`, `useMemo`, `useId`, `useContext`, `Context.Provider`, `React.memo`, `React.forwardRef`, class components, and arbitrarily nested child components are recursively sanitized up to `maxDepth`
+- **Built-in accessibility & safe media** — root host elements automatically receive `data-stencil`, `aria-busy="true"`, `aria-hidden="true"`, and `inert`; event handlers, `dangerouslySetInnerHTML`, `autoFocus`, and `<video controls>` are stripped; Proxy-backed `<img>` tags receive a transparent SVG data URI (no broken-image icons or spurious network requests)
+- **CSS-agnostic** — works with `clsx`, `cva`, `tailwind-merge`, `tailwind-variants`, and [tailwindcss-skeleton-screen](https://github.com/t4y3/tailwindcss-skeleton-screen)
 
 ## Install
 
@@ -16,131 +17,147 @@ A tiny React helper that generates skeleton placeholders from your real componen
 npm i react-stencilize
 ```
 
-Peer deps: `react` and `react-dom` (>=18 or ^19).
+Peer dependencies: `react` and `react-dom` (`>=18 || ^19`).
 
-## Quick Start (React 19 `use`)
+## Quick Start (React 19 `Suspense` + `use`)
 
 ```tsx
 import { Suspense, use } from 'react';
 import { withStencil } from 'react-stencilize';
 
-type User = { name: string; bio?: string };
+type User = { name: string; bio: string };
 
-// Presentational component (no hooks) — safe to stencil
-function UserCardView(props: { user: User }) {
+// 1. Pure View component — zero loading branches
+function UserCardView({ user }: { user: User }) {
   return (
     <section className="card">
-      <h2>{props.user.name}</h2>
-      <p>{props.user.bio}</p>
+      <h2 className="ss-text-[8]">{user.name}</h2>
+      <p className="ss-text-[20/14]">{user.bio}</p>
     </section>
   );
 }
 
-// Data component resolves the Promise via React.use()
-function UserCard(props: { user: Promise<User> }) {
-  const user = use(props.user);
+// 2. Generate skeleton from the View
+const UserCardSkeleton = withStencil(UserCardView);
+
+// 3. Resolve Promise via React.use()
+function UserCard({ promise }: { promise: Promise<User> }) {
+  const user = use(promise);
   return <UserCardView user={user} />;
 }
 
-// Generate a skeleton from the presentational component (no use() inside)
-const UserCardSkeleton = withStencil(UserCardView);
-
-export function View() {
-  const userPromise: Promise<User> = fetch('/api/user').then((r) => r.json());
+// 4. Use as Suspense fallback
+export function View({ userPromise }: { userPromise: Promise<User> }) {
   return (
-    <Suspense fallback={<UserCardSkeleton />}> 
-      <UserCard user={userPromise} />
+    <Suspense fallback={<UserCardSkeleton />}>
+      <UserCard promise={userPromise} />
     </Suspense>
   );
 }
 ```
 
-The skeleton renders immediately with safe placeholder props and a sanitized DOM outline, making it ideal for use as a `Suspense` fallback or interim loading state.
+## Partial Props, Variant Libraries, & Lists
 
-## How It Works
+Because generated skeletons accept `DeepPartial<P>`, you never need `typeof variant === 'string'` workarounds inside your View components:
 
-`withStencil` produces a component that:
+```tsx
+import { repeat, Stencil, withStencil } from 'react-stencilize';
 
-1. Creates a deeply safe placeholder props object via a `Proxy`:
-    - Any property access returns another safe value
-    - Function calls are safe and chainable
-    - Special cases avoid Promise/Thenable and React pitfalls (e.g. `then`, `key`, `ref`)
-2. Tries to render your component with those props and sanitizes the result:
-    - Text and numbers collapse to an empty string
-    - Arrays are sanitized recursively
-    - Host elements (e.g. `div`, `span`, `Fragment`) keep only primitive attributes and get sanitized children
-    - Non‑renderable values collapse to an empty string
-3. If direct invocation is unsuitable (e.g. hook usage), it falls back to creating an element instance with the safe props; React will render it normally, but the placeholder props usually suppress most content and side effects.
+// 1. HOC with defaults & per-render partial overrides
+const ProfileSkeleton = withStencil(ProfileCardView, {
+  defaults: {
+    variant: undefined, // lets cva / tv defaultVariants or JS default params apply
+    profile: { socials: repeat(3) },
+  },
+});
 
-This approach reuses your real component structure so the skeleton naturally mirrors the final layout, while minimizing content noise.
+<ProfileSkeleton variant="compact" />
 
-## API
+// 2. Declarative inline component (great for grids/lists)
+<Suspense fallback={<Stencil as={StatsView} repeat={4} />}>
+  <Stats dataPromise={statsPromise} />
+</Suspense>
 
-```ts
-function withStencil<P extends object>(Component: React.ComponentType<P>): React.FC;
+// 3. Per-item overrides for nested component lists
+const ReleasePanelSkeleton = withStencil(ReleasePanelView);
+
+<ReleasePanelSkeleton
+  releases={repeat(3, (i) => ({
+    status: i === 0 ? 'stable' : 'beta',
+  }))}
+/>
 ```
 
-- Returns a React component you can use as a skeleton placeholder.
-- No props are required; it internally supplies safe placeholder props.
+## API Reference
 
-## Behavior Details
+### `withStencil(Component, options?)`
 
-- Placeholder props are safe to read, iterate, or call; they never throw.
-- `then` is undefined to avoid being treated as a Promise/Thenable.
-- For host elements, only primitive attributes (string/number/boolean) are preserved; complex values are coerced to an empty string.
-- Children are sanitized recursively so deeply nested text is suppressed.
+```ts
+function withStencil<P extends object = Record<string, unknown>>(
+  Component: React.ComponentType<P>,
+  options?: StencilOptions<NoInfer<P>>,
+): StencilComponent<P>;
+```
+
+Returns a React component accepting `DeepPartial<P>` with `displayName` set to `Skeleton(ComponentName)`. Double-wrapping an already stenciled component returns the original stencil component unchanged.
+
+### `<Stencil />`
+
+```tsx
+<Stencil
+  as={Component}
+  props={partialProps}
+  repeat={1}
+  preserveStaticText={false}
+  a11y={true}
+  dataAttribute="data-stencil"
+  imagePlaceholder="transparent"
+  maxDepth={16}
+/>
+```
+
+### `repeat(count, itemOverrides?)`
+
+Materializes a real JavaScript array (`Array.isArray === true`, `.length === count`) of Safe Proxy elements inside `defaults` or runtime props. Optionally accepts an override object or `(index) => override` function.
+
+### `useIsStencil()`
+
+Returns `true` when rendering inside a `withStencil` or `<Stencil>` tree (`false` otherwise). Useful if a component with side-effect hooks (`useEffect`) needs to skip effects while rendering as a stencil.
+
+### `StencilOptions<P>`
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `defaults` | `DeepPartial<P>` | `undefined` | Default real props merged beneath runtime overrides. Explicit `undefined` passes `undefined` through (activating JS defaults and `cva`/`tv` `defaultVariants`). |
+| `repeat` | `number` | `1` | Number of placeholder items generated when calling `.map()` / `.flatMap()` on an unspecified array prop. Set to `0` to suppress virtual items. |
+| `preserveStaticText` | `boolean` | `false` | When `false`, collapses all text/number nodes to empty (`:empty`-friendly). When `true`, preserves hardcoded static string literals while collapsing Proxy-derived dynamic nodes. |
+| `a11y` | `boolean \| { busy?: boolean; inert?: boolean; hidden?: boolean }` | `true` | Sets `aria-busy="true"`, `aria-hidden="true"`, and `inert` on root host element(s). |
+| `dataAttribute` | `string \| false` | `'data-stencil'` | Data attribute added to root host element(s) for CSS targeting alongside `:empty`. |
+| `imagePlaceholder` | `'transparent' \| 'omit' \| string` | `'transparent'` | Replaces Proxy/empty `<img>` `src` with a 1×1 transparent SVG data URI, omits `src`, or uses a custom URL. |
+| `maxDepth` | `number` | `16` | Maximum recursion depth for nested custom components. |
 
 ## Styling Skeletons
 
-- This library ships no CSS and does not style anything for you. It only generates a sanitized skeleton structure; bring your own styles.
-- Using Tailwind CSS? We recommend pairing with tailwindcss-skeleton-screen: https://github.com/t4y3/tailwindcss-skeleton-screen/
-- Add CSS classes in your real components (e.g., `.card`, `.title`, `.avatar`) and target them with skeleton styles when used inside the stencil. Because structure is preserved, your layout skeleton stays aligned.
-- Use the `:empty` pseudo‑class to style elements that render no content in the stencil (strings are sanitized to empty). Example: `.title:empty { @apply bg-muted h-5 rounded; }`.
-- Common patterns include using background shimmer, neutral blocks, or aspect‑ratio placeholders for media.
+`react-stencilize` ships zero CSS. Style the sanitized markup using `:empty` (such as [tailwindcss-skeleton-screen](https://github.com/t4y3/tailwindcss-skeleton-screen)) and/or `[data-stencil]`:
 
-## TypeScript
-
-- Generics infer from your component: `withStencil<typeof Component>` is usually not needed.
-- Works with `memo`/`forwardRef`; callable extraction is supported where possible for better sanitization.
-
-## Limitations
-
-- Components that render hardcoded strings/icons will show them in the skeleton. Prefer conditional rendering bound to real data or hide such content with CSS in loading states.
-- When hooks are used, the library renders through React with safe props instead of direct invocation; most content will still collapse via placeholder props, but sanitization cannot intercept the final VDOM after React renders.
-
-## Example: React 19 Suspense + `use`
-
-```tsx
-import { Suspense, use } from 'react';
-import { withStencil } from 'react-stencilize';
-
-type Article = { title: string; body: string };
-
-// Presentational (no hooks)
-function ArticleView({ article }: { article: Article }) {
-  return (
-    <article>
-      <h1>{article.title}</h1>
-      <p>{article.body}</p>
-    </article>
-  );
+```css
+/* Target empty placeholder text/objects */
+.title:empty {
+  background-color: var(--skeleton-color, #e5e7eb);
+  border-radius: 0.375rem;
 }
 
-// Data wrapper (uses React.use())
-function Article({ data }: { data: Promise<Article> }) {
-  const article = use(data);
-  return <ArticleView article={article} />;
-}
-
-// Stencil from presentational only
-const ArticleSkeleton = withStencil(ArticleViewInner);
-
-export default function Page() {
-  const data: Promise<Article> = fetch('/api/article').then((r) => r.json());
-  return (
-    <Suspense fallback={<ArticleSkeleton />}> 
-      <Article data={data} />
-    </Suspense>
-  );
+/* Or target any element inside a stenciled root */
+[data-stencil][aria-busy="true"] img {
+  background-color: var(--skeleton-color, #e5e7eb);
 }
 ```
+
+## Notes & Best Practices
+
+- **Keep data-fetching (`use(promise)`, `useEffect` fetches) in Container components** and stencil your View components. Hooks like `useState`, `useMemo`, `useId`, and `useContext` work safely inside stenciled components; for components with `useEffect`, guard side effects with `useIsStencil()`.
+- **Static vs dynamic text**: By default (`preserveStaticText: false`), all text nodes collapse to empty so CSS `:empty` rules match consistently. Set `preserveStaticText: true` if you want static labels (e.g., `"Name:"`) kept while dynamic `{user.name}` values collapse.
+
+## License
+
+MIT
