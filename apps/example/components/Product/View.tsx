@@ -1,10 +1,10 @@
 export type ProductData = {
-  image: string;
-  name: string;
-  price: string;
-  description: string;
-  tags: { name: string }[];
-};
+  image: string
+  name: string
+  price: string
+  description: string
+  tags: { name: string }[]
+}
 
 export const ProductView = ({ product }: { product: ProductData }) => {
   return (
@@ -38,5 +38,5 @@ export const ProductView = ({ product }: { product: ProductData }) => {
         </div>
       </div>
     </div>
-  );
-};
+  )
+}

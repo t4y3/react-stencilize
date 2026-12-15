@@ -16,15 +16,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Node のセットアップ（必要なら）
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
+          cache: npm
 
-      # ビルド
       - run: npm ci
       - run: npm run build -w react-stencilize
-      - run: npm run build -w apps/example
+      - run: npm run test -w react-stencilize
+      - run: npm run build -w @react-stencilize/example
 
       # GitHub Pages 用アーティファクトのアップロード
       - uses: actions/upload-pages-artifact@v3

@@ -2,16 +2,17 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
-    "declaration": true,
-    "emitDeclarationOnly": false,
+    "rootDir": "./src",
     "outDir": "./dist",
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "emitDeclarationOnly": false,
     "module": "ESNext",
     "target": "ES2022",
     "moduleResolution": "bundler",
-    "sourceMap": false,
-    "declarationMap": false,
-    "stripInternal": false
+    "stripInternal": true
   },
-  "include": ["./index.tsx"],
-  "exclude": ["node_modules", "dist", "build"]
+  "include": ["./src/**/*.ts", "./src/**/*.tsx"],
+  "exclude": ["node_modules", "dist", "build", "./src/**/*.test.ts", "./src/**/*.test.tsx"]
 }

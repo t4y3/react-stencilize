@@ -1,9 +1,9 @@
 export type CommentData = {
-  avatar: string;
-  author: string;
-  time: string;
-  body: string;
-};
+  avatar: string
+  author: string
+  time: string
+  body: string
+}
 
 export const CommentView = ({ comment }: { comment: CommentData }) => {
   return (
@@ -27,5 +27,5 @@ export const CommentView = ({ comment }: { comment: CommentData }) => {
         </p>
       </div>
     </div>
-  );
-};
+  )
+}
