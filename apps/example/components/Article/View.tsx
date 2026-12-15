@@ -1,10 +1,10 @@
 export type ArticleData = {
-  image: string;
-  title: string;
-  body: string;
-  author: string;
-  date: string;
-};
+  image: string
+  title: string
+  body: string
+  author: string
+  date: string
+}
 
 export const ArticleView = ({ article }: { article: ArticleData }) => {
   return (
@@ -18,14 +18,12 @@ export const ArticleView = ({ article }: { article: ArticleData }) => {
         <h3 className="text-xl font-bold text-gray-900 dark:text-white ss-text-[18]">
           {article.title}
         </h3>
-        <p className="text-gray-600 dark:text-gray-400 ss-text-[30/30/18]">
-          {article.body}
-        </p>
+        <p className="text-gray-600 dark:text-gray-400 ss-text-[30/30/18]">{article.body}</p>
         <div className="flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
           <span className="ss-text-[8]">{article.author}</span>
           <span className="ss-text-[6]">{article.date}</span>
         </div>
       </div>
     </div>
-  );
-};
+  )
+}

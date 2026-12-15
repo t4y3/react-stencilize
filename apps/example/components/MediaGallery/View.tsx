@@ -1,12 +1,12 @@
 export type MediaGalleryData = {
-  title: string;
-  images: { src: string; caption: string }[];
-};
+  title: string
+  images: { src: string; caption: string }[]
+}
 
 export const MediaGalleryView = ({
   gallery,
 }: {
-  gallery: MediaGalleryData;
+  gallery: MediaGalleryData
 }) => {
   return (
     <div className="space-y-3">
@@ -28,5 +28,5 @@ export const MediaGalleryView = ({
         ))}
       </div>
     </div>
-  );
-};
+  )
+}

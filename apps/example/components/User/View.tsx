@@ -1,27 +1,30 @@
 export type UserData = {
   image: string
   name: string
+  role: string
   description: string
 }
 
 export const UserView = ({ user }: { user: UserData }) => {
   return (
-    <div className="flex">
-      <div className="mr-4 shrink-0">
-        <svg
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 200 200"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          className="size-16 border border-gray-300 bg-white text-gray-300 dark:border-white/15 dark:bg-gray-900 dark:text-white/15"
-        >
-          <path d="M0 0l200 200M0 200L200 0" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-        </svg>
-      </div>
-      <div>
-        <h4 className="text-lg font-bold text-gray-900 dark:text-white ss-text-[4]">{user.name}</h4>
-        <p className="mt-1 text-gray-500 dark:text-gray-400 ss-text-[16]">{user.description}</p>
+    <div className="flex items-center gap-4 rounded-[3px] border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-[#120f11]">
+      <img
+        src={user.image}
+        alt={user.name}
+        className="size-14 shrink-0 rounded-[2px] object-cover ss-object"
+      />
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex items-center gap-2">
+          <h4 className="truncate text-base font-semibold text-neutral-950 dark:text-neutral-100 ss-text-[7]">
+            {user.name}
+          </h4>
+          <span className="inline-flex rounded-[2px] bg-[#ffebf5] px-1.5 py-0.5 text-[11px] font-medium text-[#d60066] dark:bg-[#ff2e97]/15 dark:text-[#ff5cad] ss-text-[4]">
+            {user.role}
+          </span>
+        </div>
+        <p className="text-sm text-neutral-600 dark:text-neutral-400 ss-text-[20/12]">
+          {user.description}
+        </p>
       </div>
     </div>
   )

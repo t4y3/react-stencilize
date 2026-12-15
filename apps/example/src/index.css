@@ -1,7 +1,247 @@
 @import "tailwindcss";
 @import "tailwindcss-skeleton-screen";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Outfit", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --font-display: "Archivo", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
+  --font-mono: "Martian Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --skeleton-color: #dcdcdc;
+  --skeleton-radius: 2px;
+}
+
+:root {
+  color-scheme: light;
+  --c-canvas: #ffffff;
+  --c-surface: #ffffff;
+  --c-subtle: #f6f6f6;
+  --c-code-bg: #f6f6f6;
+  --c-line: #e2e2e2;
+  --c-line-strong: #0a0a0a;
+  --c-fg: #0a0a0a;
+  --c-fg-muted: #525252;
+  --c-fg-faint: #707070;
+  --c-accent: #ff1f8f;
+  --c-accent-strong: #d60066;
+  --c-accent-soft: #ffebf5;
+  --c-slab: #0c0c0c;
+  --c-on-slab: #ffffff;
+  --skeleton-color: #dcdcdc;
+  --skeleton-highlight: #eeeeee;
+}
+
+.dark {
+  color-scheme: dark;
+  --c-canvas: #0d0a0c;
+  --c-surface: #120f11;
+  --c-subtle: #171316;
+  --c-code-bg: #171316;
+  --c-line: #28282b;
+  --c-line-strong: #eaeae8;
+  --c-fg: #eaeae8;
+  --c-fg-muted: #a1a1aa;
+  --c-fg-faint: #71717a;
+  --c-accent: #ff2e97;
+  --c-accent-strong: #ff5cad;
+  --c-accent-soft: rgba(255, 46, 151, 0.14);
+  --c-slab: #eaeae8;
+  --c-on-slab: #0d0a0c;
+  --skeleton-color: #2f2a2e;
+  --skeleton-highlight: #443d42;
+}
+
+body {
+  background-color: var(--c-canvas);
+  color: var(--c-fg);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+/* Condensed Archivo display voice matching Bun Docs */
+.font-display-condensed {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 75%;
+  font-variation-settings: "wdth" 75, "wght" 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background-color: var(--c-accent-soft);
+  color: var(--c-fg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+/* Crisp minimal scrollbar */
+.code-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.code-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.code-scroll::-webkit-scrollbar-thumb {
+  background: var(--c-line);
+}
+
+.code-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--c-fg-faint);
+}
+
+/* Forced colors safety — opt only placeholder shapes out, never containers */
+@media (forced-colors: active) {
+  [data-stencil][aria-busy="true"] {
+    --skeleton-color: GrayText;
+    --skeleton-highlight: GrayText;
+  }
+
+  [data-stencil][aria-busy="true"]
+    :is(p, h1, h2, h3, h4, span, li, a, input, button, img, video, canvas) {
+    forced-color-adjust: none;
+  }
+}
+
+/* Reduced-motion-safe animations */
+@keyframes stencilFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes plainShimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stencil-fade-in {
+    animation: stencilFadeIn 0.22s ease-out;
+  }
+}
+
+/* --- Vanilla CSS (No Tailwind) demo styles --- */
+.plain-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 1.25rem;
+  border-radius: 3px;
+  background-color: var(--c-surface);
+  border: 1px solid var(--c-line);
+}
+
+.plain-card__badge {
+  display: inline-block;
+  width: fit-content;
+  padding: 0.1875rem 0.5rem;
+  border-radius: 2px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background-color: var(--c-accent-soft);
+  color: var(--c-accent-strong);
+}
+
+.plain-card__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--c-fg);
+}
+
+.plain-card__excerpt {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--c-fg-muted);
+}
+
+.plain-card__meta {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--c-line);
+}
+
+.plain-card__readtime {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--c-fg-muted);
+}
+
+/* Pure CSS skeleton rules targeting [data-stencil] and :empty */
+.plain-card[data-stencil] .plain-card__badge:empty {
+  width: 5.5rem;
+  height: 1.5rem;
+  border-radius: 2px;
+  background-color: var(--skeleton-color);
+}
+
+.plain-card[data-stencil] .plain-card__title:empty {
+  width: 78%;
+  height: 1lh;
+  border-radius: 2px;
+  background-color: var(--skeleton-color);
+}
+
+.plain-card[data-stencil] .plain-card__excerpt:empty {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  width: 100%;
+  height: 2lh;
+}
+
+.plain-card[data-stencil] .plain-card__excerpt:empty::before,
+.plain-card[data-stencil] .plain-card__excerpt:empty::after {
+  content: "";
+  display: block;
+  height: 0.85em;
+  border-radius: 2px;
+  background-color: var(--skeleton-color);
+}
+
+.plain-card[data-stencil] .plain-card__excerpt:empty::before {
+  width: 100%;
+}
+
+.plain-card[data-stencil] .plain-card__excerpt:empty::after {
+  width: 72%;
+}
+
+.plain-card[data-stencil] .plain-card__readtime:empty {
+  width: 4.75rem;
+  height: 1lh;
+  border-radius: 2px;
+  background-color: var(--skeleton-color);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .plain-card[data-stencil]
+    :is(.plain-card__badge, .plain-card__title, .plain-card__readtime):empty,
+  .plain-card[data-stencil] .plain-card__excerpt:empty::before,
+  .plain-card[data-stencil] .plain-card__excerpt:empty::after {
+    background-image: linear-gradient(
+      110deg,
+      transparent 20%,
+      var(--skeleton-highlight) 50%,
+      transparent 80%
+    );
+    background-size: 200% 100%;
+    animation: plainShimmer 1.8s linear infinite;
+  }
 }
