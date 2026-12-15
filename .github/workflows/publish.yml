@@ -1,0 +1,83 @@
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run npm publish with --dry-run (no upload)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Do NOT set `registry-url` here: setup-node writes a NODE_AUTH_TOKEN entry
+      # to .npmrc that interferes with npm OIDC Trusted Publishing.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Check toolchain and version match
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          node -v
+          NPM_VER="$(npm -v)"
+          echo "npm v${NPM_VER}"
+          node -e '
+            const fs = require("node:fs");
+            const [major, minor, patch] = process.argv[1].split(".").map(Number);
+            const npmOk = major > 11 || (major === 11 && (minor > 5 || (minor === 5 && patch >= 1)));
+            if (!npmOk) {
+              console.error(`npm >= 11.5.1 is required for Trusted Publishing (found ${process.argv[1]})`);
+              process.exit(1);
+            }
+            const pkg = JSON.parse(fs.readFileSync("packages/react-stencilize/package.json", "utf8"));
+            console.log(`Package: ${pkg.name}@${pkg.version}`);
+            if (process.env.REF_TYPE === "tag") {
+              const expected = `v${pkg.version}`;
+              if (process.env.REF_NAME !== expected) {
+                console.error(`Tag (${process.env.REF_NAME}) does not match package.json version (${expected})`);
+                process.exit(1);
+              }
+            }
+          ' "${NPM_VER}"
+
+      - run: npm ci
+      - run: npm run -w react-stencilize build
+      - run: npm run -w react-stencilize test
+      - run: npm run -w react-stencilize check
+
+      - name: Publish to npm
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          ARGS=(-w react-stencilize --provenance --access public)
+          VERSION="$(node -p 'require("./packages/react-stencilize/package.json").version')"
+          if [[ "${VERSION}" == *-* ]]; then
+            PRERELEASE="${VERSION#*-}"
+            CHANNEL="${PRERELEASE%%.*}"
+            if [[ "${CHANNEL}" =~ ^[a-zA-Z][a-zA-Z0-9-]*$ ]]; then
+              ARGS+=(--tag "${CHANNEL}")
+            else
+              ARGS+=(--tag next)
+            fi
+          fi
+          if [[ "${DRY_RUN}" == "true" ]]; then
+            ARGS+=(--dry-run)
+          fi
+          npm publish "${ARGS[@]}"
