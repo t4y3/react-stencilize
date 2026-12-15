@@ -4,7 +4,7 @@
 - Monorepo managed via npm workspaces (`package.json`), with `mise` (`mise.toml`) pinning Node 24.11.0.
 - Example app: `apps/example` (Vite + React + Tailwind). Entry lives in `src/`; example views live in `components/`; Vite config is `vite.config.ts`.
 - Library: `packages/react-stencilize` (runtime React skeleton engine). Source lives in `src/` (`index.ts`, `types.ts`, `proxy.ts`, `sanitize.ts`, `stencil.tsx`); unit & DOM tests at `src/index.test.tsx`; build artifacts emitted to `dist/` via `tsconfig.build.json`.
-- Repo-level tooling: `biome.json` for lint/format rules; `lefthook` for git hooks (`npx lefthook install` to enable); GitHub Actions workflows in `.github/workflows/ci.yml` and `.github/workflows/publish.yml` (npm Trusted Publishing).
+- Repo-level tooling: `biome.json` for lint/format rules; `lefthook` for git hooks (`npx lefthook install` to enable); GitHub Actions workflows in `.github/workflows/ci.yml` and `.github/workflows/publish.yml` (Release Please + npm Trusted Publishing configured via `release-please-config.json` and `.release-please-manifest.json`).
 
 ## Build, Test, and Development Commands
 - Install: `npm install` (root).
