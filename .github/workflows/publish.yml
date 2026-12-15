@@ -1,0 +1,92 @@
+name: Release & Publish
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      # Use the per-path output rather than the coarse `releases_created` output (unreliable in v4).
+      release_created: ${{ steps.release.outputs['packages/react-stencilize--release_created'] }}
+      tag_name: ${{ steps.release.outputs['packages/react-stencilize--tag_name'] }}
+      version: ${{ steps.release.outputs['packages/react-stencilize--version'] }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+
+      # Do NOT set `registry-url` here: setup-node writes a NODE_AUTH_TOKEN entry
+      # to .npmrc that interferes with npm OIDC Trusted Publishing.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Check toolchain and version match
+        env:
+          RELEASE_VERSION: ${{ needs.release-please.outputs.version }}
+          RELEASE_TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          node -v
+          NPM_VER="$(npm -v)"
+          echo "npm v${NPM_VER}"
+          node -e '
+            const fs = require("node:fs");
+            const [major, minor, patch] = process.argv[1].split(".").map(Number);
+            const npmOk = major > 11 || (major === 11 && (minor > 5 || (minor === 5 && patch >= 1)));
+            if (!npmOk) {
+              console.error(`npm >= 11.5.1 is required for Trusted Publishing (found ${process.argv[1]})`);
+              process.exit(1);
+            }
+            const pkg = JSON.parse(fs.readFileSync("packages/react-stencilize/package.json", "utf8"));
+            console.log(`Package: ${pkg.name}@${pkg.version} (tag: ${process.env.RELEASE_TAG})`);
+            if (pkg.version !== process.env.RELEASE_VERSION) {
+              console.error(`Release version (${process.env.RELEASE_VERSION}) does not match package.json (${pkg.version})`);
+              process.exit(1);
+            }
+          ' "${NPM_VER}"
+
+      - run: npm ci
+      - run: npm run -w react-stencilize build
+      - run: npm run -w react-stencilize test
+      - run: npm run -w react-stencilize check
+
+      - name: Publish to npm
+        run: |
+          ARGS=(-w react-stencilize --provenance --access public)
+          VERSION="$(node -p 'require("./packages/react-stencilize/package.json").version')"
+          if [[ "${VERSION}" == *-* ]]; then
+            PRERELEASE="${VERSION#*-}"
+            CHANNEL="${PRERELEASE%%.*}"
+            if [[ "${CHANNEL}" =~ ^[a-zA-Z][a-zA-Z0-9-]*$ ]]; then
+              ARGS+=(--tag "${CHANNEL}")
+            else
+              ARGS+=(--tag next)
+            fi
+          fi
+          npm publish "${ARGS[@]}"

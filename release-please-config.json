@@ -1,0 +1,20 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "8a93c81121dcac69b3fb161ea5ca6604d276f964",
+  "last-release-sha": "8a93c81121dcac69b3fb161ea5ca6604d276f964",
+  "include-component-in-tag": false,
+  "packages": {
+    "packages/react-stencilize": {
+      "release-type": "node",
+      "package-name": "react-stencilize",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "/package-lock.json",
+          "jsonpath": "$.packages['packages/react-stencilize'].version"
+        }
+      ]
+    }
+  }
+}
