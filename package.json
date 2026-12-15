@@ -3,7 +3,14 @@
   "private": true,
   "version": "0.0.0",
   "description": "A React library for creating skeleton screens easily.",
-  "scripts": {},
+  "scripts": {
+    "build": "npm run -w react-stencilize build && npm run -w @react-stencilize/example build",
+    "test": "npm run -w react-stencilize test",
+    "typecheck": "npm run -w react-stencilize typecheck && npm run -w @react-stencilize/example typecheck",
+    "biome:check": "npm run -w react-stencilize biome:check && npm run -w @react-stencilize/example biome:check",
+    "check": "npm run build && npm run typecheck && npm run biome:check && npm run test",
+    "dev": "npm run -w react-stencilize build && npm run -w @react-stencilize/example dev"
+  },
   "keywords": [],
   "author": "",
   "license": "MIT",
@@ -14,9 +21,5 @@
   "devDependencies": {
     "@biomejs/biome": "1.9.4",
     "lefthook": "1.13.6"
-  },
-  "volta": {
-    "node": "24.11.0",
-    "npm": "11.6.2"
   }
 }
