@@ -1,7 +1,7 @@
 {
   "name": "react-stencilize",
-  "version": "1.1.0",
-  "description": "A React HOC to render safe, outline-only skeletons without branching.",
+  "version": "2.0.0",
+  "description": "Zero-branch runtime React skeleton generator with Safe Proxy, partial props, list expansion, recursive stenciling, and built-in a11y.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
@@ -18,7 +18,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
     "clean": "rm -rf dist",
     "check": "npm run typecheck && npm run biome:check",
     "prepack": "npm run build",
@@ -27,7 +27,7 @@
     "biome:staged": "biome check --write --no-errors-on-unmatched",
     "format": "biome format --write ."
   },
-  "keywords": ["react", "skeleton", "placeholder", "loading", "suspense", "hoc"],
+  "keywords": ["react", "skeleton", "stencil", "placeholder", "loading", "suspense", "hoc"],
   "author": "",
   "repository": {
     "type": "git",
@@ -43,13 +43,15 @@
     "react-dom": ">=18 || ^19"
   },
   "devDependencies": {
+    "@testing-library/react": "^16.3.3",
     "@types/node": "22.10.2",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "react": "19.0.0",
-    "react-dom": "19.0.0",
+    "happy-dom": "^21.0.4",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
     "tailwind-merge": "^3.4.0",
     "tailwind-variants": "^3.2.2",
     "typescript": "5.9.3",
